@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>人生游戏 - 终极记分板</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --bg: #f3f4f6;
+            --card: #ffffff;
+            --text: #1f2937;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #111827;
+                --card: #1f2937;
+                --text: #f9fafb;
+            }
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .app-container {
+            width: 100%;
+            max-width: 450px;
+            background: var(--card);
+            border-radius: 20px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            padding-bottom: 20px;
+        }
+        
+        /* 头部 */
+        .header {
+            padding: 30px 20px;
+            text-align: center;
+            background: linear-gradient(135deg, var(--primary), #8b5cf6);
+            color: white;
+            margin-bottom: 20px;
+        }
+        .score-big {
+            font-size: 4rem;
+            font-weight: 800;
+            line-height: 1;
+            margin: 10px 0;
+            text-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        .level-badge {
+            background: rgba(255,255,255,0.2);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+
+        /* 快捷操作区 */
+        .quick-actions {
+            padding: 0 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        .action-btn {
+            border: none;
+            padding: 15px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.1s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            color: white;
+        }
+        .action-btn:active { transform: scale(0.95); }
+        .btn-green { background-color: var(--success); }
+        .btn-red { background-color: var(--danger); }
+        .btn-orange { background-color: var(--warning); }
+
+        /* 自定义输入区 */
+        .custom-input {
+            padding: 0 20px;
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+        input {
+            padding: 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            font-size: 1rem;
+            outline: none;
+            background: var(--bg);
+            color: var(--text);
+        }
+        input:focus { border-color: var(--primary); }
+        .btn-submit {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0 20px;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* 历史记录 */
+        .history-section {
+            padding: 0 20px;
+        }
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .clear-btn {
+            font-size: 0.8rem;
+            color: #9ca3af;
+            background: none;
+            border: none;
+            cursor: pointer;
+        }
+        .history-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #e5e7eb;
+            animation: slideIn 0.3s ease-out;
+        }
+        .item-left { display: flex; flex-direction: column; }
+        .item-desc { font-weight: 600; font-size: 1rem; }
+        .item-time { font-size: 0.75rem; color: #9ca3af; margin-top: 4px; }
+        .item-score { font-weight: 800; font-size: 1.1rem; }
+        .plus { color: var(--success); }
+        .minus { color: var(--danger); }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">
+        <div class="level-badge">当前等级：Lv.1 新手村</div>
+        <div class="score-big" id="scoreDisplay">0</div>
+        <div>总积分</div>
+    </div>
+
+    <!-- 快捷规则按钮 (根据你的规则预设) -->
+    <div class="quick-actions">
+        <button class="action-btn btn-green" onclick="quickAdd('英语作文', 1)">📝 英语作文 (+1)</button>
+        <button class="action-btn btn-green" onclick="quickAdd('专注学习1h', 1)">📚 专注学习 (+1)</button>
+        <button class="action-btn btn-orange" onclick="quickAdd('早睡早起', 1)">🌞 早睡早起 (+1)</button>
+        <button class="action-btn btn-red" onclick="quickAdd('垃圾食品', -1)">🍔 垃圾食品 (-1)</button>
+        <button class="action-btn btn-red" onclick="quickAdd('熬夜修仙', -1)">🦉 熬夜 (-1/30分钟)</button>
+        <button class="action-btn btn-red" onclick="quickAdd('拖延症', -1)">🐢 拖延 (-1)</button>
+    </div>
+
+    <!-- 自定义输入 -->
+    <div class="custom-input">
+        <input type="text" id="customDesc" placeholder="自定义事项..." style="flex: 2;">
+        <input type="number" id="customScore" placeholder="分值" style="flex: 1;">
+        <button class="btn-submit" onclick="addCustom()">记账</button>
+    </div>
+
+    <!-- 历史记录 -->
+    <div class="history-section">
+        <div class="section-title">
+            <span>近期记录</span>
+            <button class="clear-btn" onclick="resetAll()">重置所有</button>
+        </div>
+        <ul class="history-list" id="historyList">
+            <!-- 列表由JS生成 -->
+        </ul>
+    </div>
+</div>
+
+<script>
+    // 初始化
+    let score = 0;
+    let records = [];
+
+    // 页面加载时读取数据
+    window.onload = function() {
+        const savedScore = localStorage.getItem('lifeGameScore');
+        const savedRecords = localStorage.getItem('lifeGameRecords');
+        
+        if (savedScore) score = parseInt(savedScore);
+        if (savedRecords) records = JSON.parse(savedRecords);
+        
+        updateUI();
+    }
+
+    // 快捷加分/减分
+    function quickAdd(desc, points) {
+        score += points;
+        addRecord(desc, points);
+        saveData();
+        updateUI();
+    }
+
+    // 自定义输入
+    function addCustom() {
+        const desc = document.getElementById('customDesc').value;
+        const points = parseInt(document.getElementById('customScore').value);
+        
+        if (!desc) return alert("写点啥吧！");
+        if (isNaN(points)) return alert("分值必须是数字哦");
+
+        score += points;
+        addRecord(desc, points);
+        saveData();
+        updateUI();
+        
+        // 清空输入框
+        document.getElementById('customDesc').value = '';
+        document.getElementById('customScore').value = '';
+    }
+
+    // 添加记录到数组
+    function addRecord(desc, points) {
+        const now = new Date();
+        const timeStr = `${now.getMonth()+1}/${now.getDate()} ${now.getHours()}:${now.getMinutes().toString().padStart(2, '0')}`;
+        records.unshift({ desc, points, time: timeStr });
+    }
+
+    // 更新界面显示
+    function updateUI() {
+        // 更新分数
+        document.getElementById('scoreDisplay').innerText = score;
+        
+        // 更新等级 (简单的等级逻辑)
+        const badge = document.querySelector('.level-badge');
+        if (score < 50) badge.innerText = "Lv.1 新手村";
+        else if (score < 200) badge.innerText = "Lv.2 进阶者";
+        else if (score < 500) badge.innerText = "Lv.3 自律达人";
+        else badge.innerText = "Lv.4 人生赢家";
+
+        // 更新列表
+        const list = document.getElementById('historyList');
+        list.innerHTML = '';
+        
+        records.forEach((item, index) => {
+            const li = document.createElement('li');
+            li.className = 'history-item';
+            const sign = item.points > 0 ? '+' : '';
+            const colorClass = item.points > 0 ? 'plus' : 'minus';
+            
+            li.innerHTML = `
+                <div class="item-left">
+                    <span class="item-desc">${item.desc}</span>
+                    <span class="item-time">${item.time}</span>
+                </div>
+                <div style="display:flex; align-items:center;">
+                    <span class="item-score ${colorClass}">${sign}${item.points}</span>
+                    <button style="background:none;border:none;color:#d1d5db;cursor:pointer;margin-left:10px;" onclick="undo(${index}, ${item.points})">↩</button>
+                </div>
+            `;
+            list.appendChild(li);
+        });
+    }
+
+    // 撤销单条记录
+    function undo(index, points) {
+        score -= points;
+        records.splice(index, 1);
+        saveData();
+        updateUI();
+    }
+
+    // 重置所有
+    function resetAll() {
+        if(confirm("确定要清空所有积分和记录吗？这无法恢复哦！")) {
+            score = 0;
+            records = [];
+            saveData();
+            updateUI();
+        }
+    }
+
+    // 保存数据
+    function saveData() {
+        localStorage.setItem('lifeGameScore', score);
+        localStorage.setItem('lifeGameRecords', JSON.stringify(records));
+    }
+</script>
+
+</body>
+</html>
